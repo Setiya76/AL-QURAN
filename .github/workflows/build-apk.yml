@@ -11,20 +11,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Download and validate Quran dataset
+        run: python scripts/fetch_quran.py
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-
       - name: Create Android project
         run: flutter create --platforms=android --project-name al_quran .
-
-      - name: Build APK
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build release APK
         run: flutter build apk --release
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AL-QURAN-APK
+          name: AL-QURAN-DIGITAL-APK
           path: build/app/outputs/flutter-apk/app-release.apk
