@@ -1,2 +1,2 @@
 # AL-QURAN
-Aplikasi mushaf digital Arab, Latin dan terjemahan Indonesia.
+Aplikasi mushaf digital dengan teks Arab, transliterasi Latin, dan terjemahan Indonesia.
