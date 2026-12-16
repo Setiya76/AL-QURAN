@@ -1,89 +1,28 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const AlQuranApp());
-}
-
-class AlQuranApp extends StatelessWidget {
-  const AlQuranApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'AL-QURAN',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF126B50),
-        ),
-        useMaterial3: true,
-      ),
-      home: const MushafHome(),
-    );
-  }
-}
-
-class MushafHome extends StatelessWidget {
-  const MushafHome({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F0E5),
-      appBar: AppBar(
-        title: const Text(
-          'AL-QURAN',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: const Color(0xFF126B50),
-        foregroundColor: Colors.white,
-        centerTitle: true,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFCF4),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFD5C69A)),
-            ),
-            child: const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.menu_book, size: 64, color: Color(0xFF126B50)),
-                SizedBox(height: 18),
-                Text(
-                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 27, height: 2),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'AL-QURAN DIGITAL',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Mushaf • Arab • Latin • Terjemahan Indonesia',
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 18),
-                Text(
-                  'Kerangka aplikasi berhasil dibuat.',
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+const green = Color(0xFF075B3E), darkGreen = Color(0xFF043D2C), gold = Color(0xFFD9B65D), paper = Color(0xFFF5EEDC);
+void main() => runApp(const QuranApp());
+class QuranApp extends StatelessWidget { const QuranApp({super.key}); @override Widget build(BuildContext c) => MaterialApp(debugShowCheckedModeBanner:false,title:'AL-QURAN DIGITAL',theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:green)),home:const Reader()); }
+class Reader extends StatefulWidget { const Reader({super.key}); @override State<Reader> createState()=>_ReaderState(); }
+class _ReaderState extends State<Reader> {
+ List<dynamic> surahs=[]; int si=0, ai=0; bool loading=true, showLatin=true, showTranslation=true, playing=false; String error=''; int? savedS, savedA;
+ final controller=PageController(); final player=AudioPlayer();
+ @override void initState(){super.initState(); load(); restore(); player.playerStateStream.listen((s){if(mounted)setState(()=>playing=s.playing);});}
+ Future<void> load() async { try { final data=jsonDecode(await rootBundle.loadString('assets/quran.json')); final list=data['surahs'] as List; final count=list.fold<int>(0,(v,s)=>v+(s['ayahs'] as List).length); if(list.length!=114||count!=6236) throw Exception('Jumlah data tidak sesuai: 114 surah dan 6236 ayat wajib.'); setState(()=>{surahs=list,loading=false}); } catch(e){setState(()=>{error=e.toString(),loading=false});} }
+ Future<void> restore() async {final p=await SharedPreferences.getInstance(); if(mounted)setState(()=>{savedS=p.getInt('s'),savedA=p.getInt('a')});}
+ Map get current=>surahs[si]; List get ayahs=>current['ayahs'];
+ Future<void> save() async {final p=await SharedPreferences.getInstance(); await p.setInt('s',si); await p.setInt('a',ai); setState(()=>{savedS=si,savedA=ai}); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Bookmark tersimpan')));}
+ Future<void> play() async {try{await player.setUrl(ayahs[ai]['audio']); await player.play();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Audio tidak dapat diputar. Periksa koneksi internet.')));}}
+ void selectSurah(int n){setState(()=>{si=n,ai=0}); controller.jumpToPage(0); Navigator.pop(context);}
+ void openList(){showModalBottomSheet(context:context,isScrollControlled:true,backgroundColor:paper,builder:(c)=>SafeArea(child:SizedBox(height:MediaQuery.of(c).size.height*.82,child:ListView.builder(itemCount:surahs.length,itemBuilder:(c,i){final s=surahs[i];return ListTile(leading:CircleAvatar(backgroundColor:green,foregroundColor:Colors.white,child:Text((i+1).toString())),title:Text(s['englishName']),subtitle:Text(s['numberOfAyahs'].toString()+' Ayat'),trailing:Text(s['name'],textDirection:TextDirection.rtl),onTap:()=>selectSurah(i));}))));}
+ @override void dispose(){controller.dispose();player.dispose();super.dispose();}
+ @override Widget build(BuildContext c){if(loading)return const Scaffold(backgroundColor:darkGreen,body:Center(child:CircularProgressIndicator(color:gold))); if(error.isNotEmpty)return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Text('Data mushaf gagal dimuat: '+error))));
+ return Scaffold(backgroundColor:paper,appBar:AppBar(backgroundColor:darkGreen,foregroundColor:Colors.white,centerTitle:true,title:const Column(children:[Text('AL-QURAN DIGITAL',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1,fontSize:19)),Text('DESAIN BY SETIADI',style:TextStyle(color:gold,fontSize:9,letterSpacing:2))]),actions:[IconButton(onPressed:openList,icon:const Icon(Icons.menu_book)),PopupMenuButton<String>(onSelected:(v)=>setState(()=>{if(v=='latin')showLatin=!showLatin;else showTranslation=!showTranslation}),itemBuilder:(c)=>[CheckedPopupMenuItem(value:'latin',checked:showLatin,child:const Text('Transliterasi Latin')),CheckedPopupMenuItem(value:'indo',checked:showTranslation,child:const Text('Terjemahan Indonesia'))])]),
+ body:Column(children:[Container(color:green,width:double.infinity,padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(current['englishName'],style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),Text((si+1).toString()+'/114',style:const TextStyle(color:gold)),Text(current['name'],textDirection:TextDirection.rtl,style:const TextStyle(color:Colors.white,fontSize:20))])),
+ Expanded(child:PageView.builder(controller:controller,itemCount:ayahs.length,onPageChanged:(i)=>setState(()=>ai=i),itemBuilder:(c,i){final a=ayahs[i];return SingleChildScrollView(padding:const EdgeInsets.all(16),child:Container(width:double.infinity,padding:const EdgeInsets.all(22),decoration:BoxDecoration(color:const Color(0xFFFFFCF3),border:Border.all(color:gold,width:1.4),borderRadius:BorderRadius.circular(16)),child:Column(children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('AYAT '+a['numberInSurah'].toString(),style:const TextStyle(color:green,fontWeight:FontWeight.bold)),IconButton(onPressed:save,icon:Icon(savedS==si&&savedA==i?Icons.bookmark:Icons.bookmark_border,color:green))]),const Divider(color:gold),const SizedBox(height:14),Text(a['arabic'],textAlign:TextAlign.center,textDirection:TextDirection.rtl,style:const TextStyle(fontFamily:'serif',fontSize:29,height:2.0,color:Color(0xFF17251D))),if(showLatin)...[const SizedBox(height:20),Text(a['latin'],textAlign:TextAlign.center,style:const TextStyle(fontSize:16,height:1.8,color:green,fontStyle:FontStyle.italic))],if(showTranslation)...[const SizedBox(height:18),const Divider(),Text(a['translation'],textAlign:TextAlign.center,style:const TextStyle(fontSize:15,height:1.8))],const SizedBox(height:14),Text((i+1).toString()+'/'+ayahs.length.toString(),style:const TextStyle(color:Colors.black45,fontSize:11))])) ;})),
+ Container(color:darkGreen,padding:const EdgeInsets.symmetric(vertical:5),child:Row(mainAxisAlignment:MainAxisAlignment.spaceEvenly,children:[IconButton(onPressed:si>0?()=>selectSurah(si-1):null,color:gold,icon:const Icon(Icons.skip_previous)),IconButton(onPressed:ai>0?()=>controller.previousPage(duration:const Duration(milliseconds:220),curve:Curves.easeOut):null,color:Colors.white,icon:const Icon(Icons.chevron_left)),FilledButton.icon(onPressed:play,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:darkGreen),icon:Icon(playing?Icons.pause:Icons.play_arrow),label:const Text('MUROTTAL')),IconButton(onPressed:ai+1<ayahs.length?()=>controller.nextPage(duration:const Duration(milliseconds:220),curve:Curves.easeOut):null,color:Colors.white,icon:const Icon(Icons.chevron_right)),IconButton(onPressed:si<113?()=>selectSurah(si+1):null,color:gold,icon:const Icon(Icons.skip_next))]))]); }
 }
