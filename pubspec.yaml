@@ -1,7 +1,7 @@
 name: al_quran
-description: Aplikasi mushaf digital AL-QURAN
+description: AL-QURAN DIGITAL - Mushaf, transliteration, Indonesian translation and recitation.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  just_audio: ^0.9.46
+  shared_preferences: ^2.3.5
 
 dev_dependencies:
   flutter_test:
@@ -17,3 +19,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/quran.json
